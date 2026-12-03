@@ -1,0 +1,230 @@
+<!doctype html>
+<!--
+  ===== 日常要改的地方（用记事本 / VS Code 打开，Ctrl+F 搜关键词）=====
+  1) 搜  var ITEMS            → 就诊项目清单，增删项目就改这一行
+  2) 搜  CLOSED_WEEKDAYS      → 每周固定休息日（0=周日 1=周一 … 6=周六）
+  3) 搜  CLOSED_DATES         → 单独指定的休息日，格式 "2026-12-08"，可写多个
+  4) 搜  time_slot            → 就诊时段选项（上午/下午几档）
+  5) 搜  class="brand"        → 页面顶部显示的诊所名
+  6) 搜  class="tip"          → 页面底部的提示文字
+  注意：不要改 var API_URL 那一行，它是提交地址，改了就无法提交。
+  保存时编码必须是 UTF-8；所有引号、逗号用英文半角，中文标点会导致页面报错。
+  ================================================================
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>就诊预约登记 · 苏小卫口腔诊所</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f3f6f5;color:#1c2b28;min-height:100vh}
+  .hd{background:linear-gradient(135deg,#146b62,#1f8a7b);color:#fff;padding:26px 20px 30px;border-radius:0 0 22px 22px}
+  .brand{font-size:20px;font-weight:600;letter-spacing:.5px}
+  .sub{font-size:13px;opacity:.85;margin-top:6px}
+  .wrap{max-width:520px;margin:0 auto;padding:0 16px 40px}
+  .card{background:#fff;border-radius:16px;padding:20px 18px;margin-top:-14px;box-shadow:0 6px 24px rgba(20,107,98,.08)}
+  label{display:block;font-size:14px;color:#3c4b47;margin-bottom:16px}
+  .req{color:#d9534f}
+  input,select,textarea{width:100%;margin-top:7px;padding:12px 12px;font-size:16px;font-family:inherit;color:#1c2b28;background:#f5f8f7;border:1px solid #e0e8e5;border-radius:10px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:#1f8a7b;background:#fff}
+  textarea{min-height:76px;resize:vertical}
+  .btn{width:100%;margin-top:6px;padding:14px;font-size:16px;font-weight:600;color:#fff;background:linear-gradient(135deg,#146b62,#1f8a7b);border:0;border-radius:12px}
+  .btn:disabled{opacity:.6}
+  .tip{font-size:12px;color:#8a9a96;line-height:1.7;margin-top:14px}
+  .err{margin-top:12px;padding:10px 12px;font-size:14px;color:#b3413c;background:#fdecec;border-radius:10px;display:none}
+  .done{background:#fff;border-radius:16px;padding:34px 20px;margin-top:-14px;text-align:center;box-shadow:0 6px 24px rgba(20,107,98,.08)}
+  .success-img{display:block;width:100%;max-width:420px;height:auto;margin:0 auto 18px;border-radius:12px}
+  .success-title{font-size:30px;font-weight:800;letter-spacing:5px;line-height:1.2;margin:2px 0 16px;padding-left:5px;background:linear-gradient(180deg,#3aa8ef 0%,#146b62 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px rgba(20,107,98,.22))}
+  #done{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 150px);min-height:calc(100dvh - 150px)}
+  .done h2{font-size:19px;margin:0 0 10px;color:#146b62}
+  .done p{font-size:14px;color:#5b6b67;line-height:1.8;margin:0 0 20px}
+  .again{display:inline-block;padding:11px 26px;font-size:15px;color:#146b62;background:#e8f3f1;border-radius:999px;border:0}
+</style>
+</head>
+<body>
+<div class="hd">
+  <div class="brand">苏小卫口腔诊所</div>
+  <div class="sub">就诊预约登记</div>
+</div>
+<div class="wrap">
+  <form id="f" class="card" novalidate>
+    <label>姓名 <span class="req">*</span>
+      <input id="name" type="text" maxlength="20" placeholder="请输入您的姓名" autocomplete="name">
+    </label>
+    <label>手机号 <span class="req">*</span>
+      <input id="phone" type="tel" maxlength="11" inputmode="numeric" placeholder="用于确认预约，请填 11 位手机号" autocomplete="tel">
+    </label>
+    <label>就诊项目 <span class="req">*</span>
+      <select id="item">
+        <option value="">请选择</option>
+      </select>
+    </label>
+    <label>预约日期 <span class="req">*</span>
+      <input id="visit_date" type="date">
+    </label>
+    <label>就诊时段 <span class="req">*</span>
+      <select id="time_slot">
+        <option value="">请选择</option>
+        <option>上午 09:00-10:00</option>
+        <option>上午 10:00-11:00</option>
+        <option>上午 11:00-12:00</option>
+        <option>下午 14:00-15:00</option>
+        <option>下午 15:00-16:00</option>
+        <option>下午 16:00-17:00</option>
+        <option>下午 17:00-18:00</option>
+        <option>时间不确定，请电话联系我</option>
+      </select>
+    </label>
+    <label>备注（选填）
+      <textarea id="remark" maxlength="200" placeholder="如：牙齿敏感、需要家属陪同等"></textarea>
+    </label>
+    <button id="submit" class="btn" type="submit">我要预约</button>
+    <div id="err" class="err"></div>
+    <div class="tip" id="closedTip" style="display:none"></div>
+  </form>
+
+  <div id="done" class="done" hidden>
+    <div class="success-title">预约成功</div>
+    <img class="success-img" src="success.png" alt="预约已提交，请准时就诊">
+    <button id="again" class="again" type="button">再填一份</button>
+  </div>
+</div>
+<script>
+(function () {
+  var API_URL = "https://ybzcawvjawtzdtxxnfja.supabase.co/functions/v1/appointment-form";
+  var f = document.getElementById('f');
+  // ★ 就诊项目：增删项目只改这一行（每项一个字符串，逗号隔开）
+  var ITEMS = ["初诊检查", "洗牙 / 洁牙", "补牙", "拔牙", "根管治疗", "镶牙 / 修复", "正畸咨询", "种植咨询", "儿童口腔", "复诊 / 其他"];
+  // ★ 每周固定休息日：0=周日 1=周一 … 6=周六；周六日都休就写 [0, 6]
+  var CLOSED_WEEKDAYS = [4];
+  // ★ 特定休息日期（节假日等），格式 "2026-12-08"，多个用逗号隔开
+  var CLOSED_DATES = [];
+
+  var itemEl = document.getElementById('item');
+  function renderItems() {
+    itemEl.innerHTML = '<option value="">请选择</option>';
+    for (var ii = 0; ii < ITEMS.length; ii++) {
+      var op = document.createElement('option');
+      op.value = ITEMS[ii];
+      op.textContent = ITEMS[ii];
+      itemEl.appendChild(op);
+    }
+  }
+  renderItems();
+
+  var WEEK_NAMES = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  function isClosedDate(v) {
+    if (!v) return false;
+    if (CLOSED_DATES.indexOf(v) >= 0) return true;
+    var pp = v.split('-');
+    if (pp.length !== 3) return false;
+    var wd = new Date(Date.UTC(Number(pp[0]), Number(pp[1]) - 1, Number(pp[2]))).getUTCDay();
+    return CLOSED_WEEKDAYS.indexOf(wd) >= 0;
+  }
+  var err = document.getElementById('err');
+  var done = document.getElementById('done');
+  var btn = document.getElementById('submit');
+  var dateEl = document.getElementById('visit_date');
+
+  var t = new Date();
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var today = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+  dateEl.min = today;
+
+  function updateClosedTip() {
+    var ct = document.getElementById('closedTip');
+    if (!CLOSED_WEEKDAYS.length) {
+      ct.style.display = 'none';
+      ct.textContent = '';
+      return;
+    }
+    var cnames = [];
+    for (var w = 0; w < CLOSED_WEEKDAYS.length; w++) cnames.push(WEEK_NAMES[CLOSED_WEEKDAYS[w]]);
+    ct.textContent = "每周 " + cnames.join("、") + " 为诊所休息日，请勿选择就诊。";
+    ct.style.display = "block";
+  }
+  updateClosedTip();
+
+  dateEl.addEventListener('change', function () {
+    if (dateEl.value && isClosedDate(dateEl.value)) {
+      showErr('这一天诊所休息，请改选其他日期');
+    } else {
+      clearErr();
+    }
+  });
+
+  function showErr(msg) {
+    err.textContent = msg;
+    err.style.display = 'block';
+  }
+  function clearErr() { err.style.display = 'none'; }
+
+  function val(id) { return (document.getElementById(id).value || '').trim(); }
+
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    clearErr();
+    var payload = {
+      name: val('name'),
+      phone: val('phone'),
+      item: val('item'),
+      visit_date: val('visit_date'),
+      time_slot: val('time_slot'),
+      remark: val('remark')
+    };
+    if (!payload.name) { return showErr('请填写姓名'); }
+    if (!/^1[3-9]\d{9}$/.test(payload.phone)) { return showErr('请填写正确的 11 位手机号'); }
+    if (!payload.item) { return showErr('请选择就诊项目'); }
+    if (!payload.visit_date) { return showErr('请选择预约日期'); }
+    if (isClosedDate(payload.visit_date)) { return showErr('这一天诊所休息，请改选其他日期'); }
+    if (!payload.time_slot) { return showErr('请选择就诊时段'); }
+
+    btn.disabled = true;
+    btn.textContent = '提交中…';
+
+    fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      if (data && data.ok) {
+        f.hidden = true;
+        done.hidden = false;
+        window.scrollTo(0, 0);
+      } else {
+        btn.disabled = false;
+        btn.textContent = '我要预约';
+        showErr((data && data.error) || '提交失败，请稍后重试');
+      }
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = '我要预约';
+      showErr('网络异常，请检查网络后重试');
+    });
+  });
+
+  document.getElementById('again').addEventListener('click', function () {
+    f.reset();
+    f.hidden = false;
+    done.hidden = true;
+    btn.disabled = false;
+    btn.textContent = '我要预约';
+    clearErr();
+  });
+  // 从 Supabase 读取管理后台保存的最新配置；失败就用页面内置默认值
+  fetch(API_URL + '?action=settings', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.ok || !d.data) return;
+      var cfg = d.data;
+      if (cfg.items && cfg.items.length) { ITEMS = cfg.items.slice(); renderItems(); }
+      if (cfg.closed_weekdays) { CLOSED_WEEKDAYS = cfg.closed_weekdays.slice(); }
+      if (cfg.closed_dates) { CLOSED_DATES = cfg.closed_dates.slice(); }
+      updateClosedTip();
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>
